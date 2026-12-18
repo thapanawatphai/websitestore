@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>คลังสินค้า – ครัวข้าวหอม</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body><div id="top"></div>
+<main class="wrap">
+<h1>📦 คลังสินค้า</h1><p class="sub">วัตถุดิบจะถูกตัดอัตโนมัติเมื่อมีการสั่งอาหาร</p>
+<div class="stats" id="st"></div>
+<div class="card"><h3>เพิ่มวัตถุดิบใหม่</h3>
+<div class="frow"><div><label for="n">ชื่อ</label><input id="n"></div><div><label for="q">จำนวน</label><input id="q" type="number" min="0" step="any"></div>
+<div><label for="u">หน่วย</label><input id="u" placeholder="กก. / ฟอง"></div><div><label for="mn">จุดสั่งซื้อซ้ำ</label><input id="mn" type="number" min="0" step="any"></div>
+<div><label for="c">ต้นทุน/หน่วย</label><input id="c" type="number" min="0" step="any"></div><button class="btn green" id="add">เพิ่มวัตถุดิบ</button></div></div>
+<div class="card scroll"><table><thead><tr><th>วัตถุดิบ</th><th>คงเหลือ</th><th>จุดสั่งซื้อซ้ำ</th><th>ต้นทุน/หน่วย</th><th>มูลค่า</th><th>สถานะ</th><th>เติมสต็อก</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+</main>
+<footer>ครัวข้าวหอม – ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้</footer><script src="app.js"></script>
+<script>
+renderTop('inventory.html');
+function draw(){
+ const I=inv();
+ $('#st').innerHTML=`<div class="stat"><small>จำนวนรายการ</small><b>${I.length}</b></div><div class="stat"><small>ใกล้หมด / หมด</small><b>${I.filter(x=>x.qty<=x.min).length}</b></div><div class="stat"><small>มูลค่าสต็อกรวม</small><b>${baht(I.reduce((a,x)=>a+x.qty*x.cost,0))}</b></div>`;
+ $('#tb').innerHTML=I.map(x=>{const lw=x.qty<=x.min;return `<tr class="${lw?'low':''}"><td>${esc(x.name)}</td><td>${+x.qty.toFixed(3)} ${esc(x.unit)}</td><td>${x.min}</td><td>${baht(x.cost)}</td><td>${baht(x.qty*x.cost)}</td><td><span class="tag ${x.qty<=0?'no':lw?'warn':''}">${x.qty<=0?'หมด':lw?'ใกล้หมด':'ปกติ'}</span></td>
+ <td style="min-width:150px"><div style="display:flex;gap:4px"><input type="number" min="0" step="any" id="a${x.id}" aria-label="จำนวนที่เติม ${esc(x.name)}"><button class="btn sm green" data-act="fill" data-id="${x.id}">เติม</button></div></td>
+ <td><button class="btn sm ghost" style="color:var(--chili)" data-act="del" data-id="${x.id}">ลบ</button></td></tr>`}).join('')||'<tr><td colspan="8">ยังไม่มีวัตถุดิบ เพิ่มรายการแรกจากฟอร์มด้านบน</td></tr>';
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const I=inv(),x=I.find(i=>i.id===b.dataset.id);if(!x)return;
+ if(b.dataset.act==='fill'){const v=parseFloat($('#a'+x.id).value);if(!(v>0))return toast('ใส่จำนวนที่เติมให้มากกว่า 0','err');x.qty=+(x.qty+v).toFixed(3);DB.set('inv',I);toast('เติม '+x.name+' แล้ว');}
+ else if(confirm('ลบ '+x.name+' ออกจากคลัง?')){DB.set('inv',I.filter(i=>i!==x));}
+ draw();
+});
+$('#add').onclick=()=>{
+ const name=$('#n').value.trim(),I=inv();
+ if(!name)return toast('กรอกชื่อวัตถุดิบ','err');
+ if(I.some(i=>i.name===name))return toast('มีวัตถุดิบนี้อยู่แล้ว ใช้ปุ่ม "เติม" แทน','err');
+ I.push({id:'i'+Date.now(),name,qty:+$('#q').value||0,unit:$('#u').value.trim()||'หน่วย',min:+$('#mn').value||0,cost:+$('#c').value||0});
+ DB.set('inv',I);['n','q','u','mn','c'].forEach(i=>$('#'+i).value='');toast('เพิ่มวัตถุดิบแล้ว');draw();
+};
+draw();
+</script></body></html>

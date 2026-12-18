@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ครัวข้าวหอม – เมนูอาหาร</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body><div id="top"></div>
+<section class="hero"><div class="in"><div>
+<h1>ครัวข้าวหอม</h1>
+<p>อาหารไทยปรุงสดทุกจาน ข้าวหุงใหม่ทุกชั่วโมง สั่งที่โต๊ะหรือสั่งกลับบ้านผ่านหน้าเว็บได้เลย สมัครสมาชิกเพื่อสะสมแต้มทุก 10 บาท</p>
+<a class="btn" style="background:var(--tur);color:var(--ink)" href="orders.html">สั่งอาหารเลย</a></div>
+<div class="logo-big" id="bigLogo"></div></div></section>
+<main class="wrap">
+<h2>เมนูแนะนำ</h2><p class="sub">เมนูที่หมดวัตถุดิบจะแสดงป้าย "หมดชั่วคราว" อัตโนมัติ</p>
+<div class="grid" id="menu"></div>
+<h2>ระบบจัดการร้าน</h2><p class="sub">ทั้ง 4 ระบบใช้ข้อมูลชุดเดียวกัน สั่งอาหารแล้วสต็อกและรายงานจะอัปเดตทันที</p>
+<div class="grid" id="sys"></div>
+</main>
+<footer>ครัวข้าวหอม – ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้</footer><script src="app.js"></script>
+<script>
+renderTop('index.html');
+$('#bigLogo').innerHTML=LOGO(200);
+const I=inv();
+$('#menu').innerHTML=MENU.map(m=>{const ok=canMake(m,I);return `<article class="dish"><div class="em">${m.emoji}</div><h3>${m.name}</h3><p>${m.desc}</p><div><span class="price">${baht(m.price)}</span> <span class="tag ${ok?'':'no'}">${ok?'พร้อมเสิร์ฟ':'หมดชั่วคราว'}</span></div></article>`}).join('');
+const O=orders(),today=dayKey(new Date());
+const low=I.filter(x=>x.qty<=x.min).length;
+const sales=O.filter(o=>o.status!=='ยกเลิก'&&dayKey(o.time)===today).reduce((a,o)=>a+o.total,0);
+const waiting=O.filter(o=>o.status==='รอทำ'||o.status==='พร้อมรับ').length;
+$('#sys').innerHTML=[
+ ['📦','คลังสินค้า','เติมสต็อก ดูของใกล้หมด','inventory.html',low+' รายการใกล้หมด'],
+ ['🪪','สมัครสมาชิก','สมัคร เข้าสู่ระบบ สะสมแต้ม','members.html',members().length+' สมาชิก'],
+ ['🧾','สั่งซื้อ / รับของ','รับออเดอร์ ติดตามสถานะ','orders.html',waiting+' ออเดอร์ค้าง'],
+ ['📊','รายงานผู้จัดการร้าน','ยอดขาย เมนูขายดี','report.html','วันนี้ '+baht(sales)]
+].map(s=>`<a class="sys" href="${s[3]}"><span class="ic">${s[0]}</span><b>${s[1]}</b><small>${s[2]}</small><div class="n">${s[4]}</div></a>`).join('');
+</script></body></html>

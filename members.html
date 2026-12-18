@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สมาชิก – ครัวข้าวหอม</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body><div id="top"></div>
+<main class="wrap">
+<h1>🪪 สมาชิก</h1><p class="sub">สะสมแต้มทุก 10 บาท เมื่อรับอาหารเรียบร้อยแล้ว</p>
+<div id="area"></div>
+<div class="card scroll"><h3>รายชื่อสมาชิกทั้งหมด</h3><table><thead><tr><th></th><th>ชื่อ</th><th>เบอร์โทร</th><th>แต้ม</th><th>วันที่สมัคร</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+</main>
+<footer>ครัวข้าวหอม – ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้</footer><script src="app.js"></script>
+<script>
+renderTop('members.html');
+const ICONS=['🐯','🐘','🐱','🐶','🦊','🐼','🐸','🐙','🌶️','🍜','🥭','🍚'];
+let tab='login';
+const iconPick=(sel)=>'<div class="icons">'+ICONS.map(i=>`<label><input type="radio" name="ic" value="${i}" ${i===sel?'checked':''}><span>${i}</span></label>`).join('')+'</div>';
+function draw(){
+ const m=me();
+ if(m){
+  const my=orders().filter(o=>o.member===m.phone).reverse();
+  $('#area').innerHTML=`<div class="card"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="ava" style="width:72px;height:72px;font-size:2.6rem;background:#FBEFD0">${m.icon}</span>
+  <div class="grow"><h2 style="margin:0">${esc(m.name)}</h2><div>โทร ${m.phone}</div><div>แต้มสะสม <b class="price">${m.points}</b> แต้ม</div></div>
+  <button class="btn ghost" style="color:var(--pandan)" id="out">ออกจากระบบ</button></div>
+  <label>เปลี่ยนไอคอนประจำตัว</label>${iconPick(m.icon)}<button class="btn green" id="ci" style="margin-top:10px">บันทึกไอคอน</button></div>
+  <div class="card"><h3>ประวัติการสั่งซื้อของฉัน</h3>${my.map(o=>`<div class="mrow"><div class="grow"><b>#${String(o.no).padStart(3,'0')}</b> ${o.items.map(i=>esc(i.name)+' x'+i.qty).join(', ')}<small>${new Date(o.time).toLocaleString('th-TH')} – ${o.status}</small></div><b>${baht(o.total)}</b></div>`).join('')||'ยังไม่มีออเดอร์ <a href="orders.html">สั่งอาหารเลย</a>'}</div>`;
+  $('#out').onclick=()=>{DB.set('session',null);toast('ออกจากระบบแล้ว');setTimeout(()=>location.reload(),500)};
+  $('#ci').onclick=()=>{const L=members(),x=L.find(a=>a.phone===m.phone);x.icon=document.querySelector('[name=ic]:checked').value;DB.set('members',L);toast('เปลี่ยนไอคอนแล้ว');renderTop('members.html');draw()};
+ }else{
+  $('#area').innerHTML=`<div class="card" style="max-width:520px"><div class="tabs"><button data-t="login" class="${tab==='login'?'on':''}">เข้าสู่ระบบ</button><button data-t="reg" class="${tab==='reg'?'on':''}">สมัครสมาชิก</button></div>
+  ${tab==='login'?`<label for="lp">เบอร์โทร</label><input id="lp" inputmode="numeric" maxlength="10"><label for="lw">รหัสผ่าน</label><input id="lw" type="password"><br><br><button class="btn" id="go">เข้าสู่ระบบ</button>`
+  :`<label for="rn">ชื่อ-นามสกุล</label><input id="rn"><label for="rp">เบอร์โทร (10 หลัก)</label><input id="rp" inputmode="numeric" maxlength="10"><label for="rw">รหัสผ่าน (อย่างน้อย 4 ตัว)</label><input id="rw" type="password"><label>เลือกไอคอนประจำตัว</label>${iconPick('🐯')}<br><button class="btn" id="go">สมัครสมาชิก</button>`}</div>`;
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
+  $('#go').onclick=tab==='login'?login:register;
+ }
+ $('#tb').innerHTML=members().map(x=>`<tr><td style="font-size:1.5rem">${x.icon}</td><td>${esc(x.name)}</td><td>${x.phone}</td><td>${x.points}</td><td>${new Date(x.joined).toLocaleDateString('th-TH')}</td><td><button class="btn sm ghost" style="color:var(--chili)" data-del="${x.phone}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="6">ยังไม่มีสมาชิก</td></tr>';
+}
+async function register(){
+ const name=$('#rn').value.trim(),phone=$('#rp').value.trim(),pw=$('#rw').value,L=members();
+ if(!name)return toast('กรอกชื่อ-นามสกุล','err');
+ if(!/^0\d{9}$/.test(phone))return toast('เบอร์โทรต้องเป็นตัวเลข 10 หลักขึ้นต้นด้วย 0','err');
+ if(pw.length<4)return toast('รหัสผ่านอย่างน้อย 4 ตัว','err');
+ if(L.some(x=>x.phone===phone))return toast('เบอร์นี้สมัครแล้ว ให้เข้าสู่ระบบแทน','err');
+ L.push({name,phone,pw:await sha(pw),icon:document.querySelector('[name=ic]:checked').value,points:0,joined:new Date().toISOString()});
+ DB.set('members',L);DB.set('session',phone);toast('สมัครสมาชิกสำเร็จ');renderTop('members.html');draw();
+}
+async function login(){
+ const x=members().find(a=>a.phone===$('#lp').value.trim());
+ if(!x||x.pw!==await sha($('#lw').value))return toast('เบอร์โทรหรือรหัสผ่านไม่ถูกต้อง','err');
+ DB.set('session',x.phone);toast('ยินดีต้อนรับ '+x.name);renderTop('members.html');draw();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||!confirm('ลบสมาชิกคนนี้?'))return;
+ DB.set('members',members().filter(x=>x.phone!==b.dataset.del));if(DB.get('session')===b.dataset.del)DB.set('session',null);renderTop('members.html');draw()});
+draw();
+</script></body></html>

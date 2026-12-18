@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>รายงานผู้จัดการร้าน – ครัวข้าวหอม</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body><div id="top"></div>
+<main class="wrap">
+<h1>📊 รายงานผู้จัดการร้าน</h1><p class="sub">ยอดขายนับทุกออเดอร์ที่ไม่ถูกยกเลิก</p>
+<div class="stats" id="st"></div>
+<div class="two"><div class="card"><h3>ยอดขาย 7 วันล่าสุด</h3><div class="chart" id="ch"></div></div>
+<div class="card"><h3>เมนูขายดี</h3><div id="top5"></div></div></div>
+<div class="two"><div class="card"><h3>วัตถุดิบที่ต้องสั่งเพิ่ม</h3><div id="low"></div></div>
+<div class="card"><h3>จัดการข้อมูล</h3><p class="sub">ดาวน์โหลดรายการขายเป็นไฟล์ CSV เปิดใน Excel ได้</p>
+<button class="btn green" id="csv">ดาวน์โหลด CSV</button> <button class="btn ghost" style="color:var(--chili)" id="rst">ล้างข้อมูลทั้งหมด</button></div></div>
+</main>
+<footer>ครัวข้าวหอม – ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้</footer><script src="app.js"></script>
+<script>
+renderTop('report.html');
+const O=orders().filter(o=>o.status!=='ยกเลิก'),I=inv(),today=dayKey(new Date());
+const sum=a=>a.reduce((s,o)=>s+o.total,0);
+const tod=O.filter(o=>dayKey(o.time)===today);
+$('#st').innerHTML=[['ยอดขายวันนี้',baht(sum(tod))],['ออเดอร์วันนี้',tod.length],['ยอดขายรวม',baht(sum(O))],['ยอดเฉลี่ย/ออเดอร์',baht(O.length?sum(O)/O.length:0)],['สมาชิก',members().length+' คน'],['ออเดอร์ค้าง',O.filter(o=>o.status==='รอทำ'||o.status==='พร้อมรับ').length]]
+ .map(s=>`<div class="stat"><small>${s[0]}</small><b>${s[1]}</b></div>`).join('');
+const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dayKey(d)});
+const v=days.map(d=>sum(O.filter(o=>dayKey(o.time)===d))),mx=Math.max(...v,1);
+$('#ch').innerHTML=days.map((d,i)=>`<div title="${baht(v[i])}"><span>${v[i]?baht(v[i]):''}</span><i style="height:${v[i]/mx*85}%"></i><span>${d.slice(8)}/${d.slice(5,7)}</span></div>`).join('');
+const cnt={};O.forEach(o=>o.items.forEach(i=>cnt[i.name]=(cnt[i.name]||0)+i.qty));
+const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5),tm=top.length?top[0][1]:1;
+$('#top5').innerHTML=top.map(([n,c])=>`<div class="bar-h"><span style="width:44%">${esc(n)}</span><i style="width:${c/tm*40}%"></i><b>${c}</b></div>`).join('')||'<p class="sub">ยังไม่มียอดขาย</p>';
+const lw=I.filter(x=>x.qty<=x.min);
+$('#low').innerHTML=lw.map(x=>`<div class="mrow"><div class="grow">${esc(x.name)}</div><span class="tag ${x.qty<=0?'no':'warn'}">เหลือ ${+x.qty.toFixed(3)} ${esc(x.unit)}</span></div>`).join('')||'<p class="sub">สต็อกปกติทุกรายการ</p>';
+$('#csv').onclick=()=>{
+ const rows=[['เลขที่','เวลา','รูปแบบ','โต๊ะ/ผู้รับ','รายการ','ยอด','สถานะ','สมาชิก']].concat(orders().map(o=>[o.no,o.time,o.type,o.note,o.items.map(i=>i.name+' x'+i.qty).join('; '),o.total,o.status,o.member||'']));
+ const t=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='sales.csv';a.click();
+};
+$('#rst').onclick=()=>{if(confirm('ล้างข้อมูลทั้งหมด (สต็อก สมาชิก ออเดอร์)? กู้คืนไม่ได้')){Object.keys(localStorage).filter(k=>k.startsWith('kk_')).forEach(k=>localStorage.removeItem(k));location.reload()}};
+</script></body></html>
